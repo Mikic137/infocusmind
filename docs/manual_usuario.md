@@ -4,7 +4,8 @@
 
 ---
 
-* **Autor:** Dylan Rosero & Equipo de Desarrollo InfocusMind
+* **Autores:** Dylan Cuaces, Patrick Riofrio, Benjamin Valencia, Javier Bolaños
+* **Institución:** Universidad Politécnica Estatal del Carchi (UPEC)
 * **Plataforma:** Android 8.0+ (Oreo a Android 14)
 * **Fecha de Publicación:** Noviembre 2026
 * **Portal Oficial de Descargas:** [https://infocusmind-production.up.railway.app](https://infocusmind-production.up.railway.app)

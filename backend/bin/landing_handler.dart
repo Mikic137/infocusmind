@@ -684,7 +684,7 @@ Future<Response> handleLanding(Request request) async {
       <a href="/privacy">Privacidad</a>
       <a href="https://github.com/Mikic137/infocusmind" target="_blank" rel="noopener">GitHub</a>
     </div>
-    <p>InfocusMind &bull; Proyecto de Productividad Gamificada para Estudiantes &bull; 2026</p>
+    <p>InfocusMind &bull; Universidad Politécnica Estatal del Carchi (UPEC) &bull; Autores: Dylan Cuaces, Patrick Riofrio, Benjamin Valencia, Javier Bolaños &bull; 2026</p>
   </footer>
 </body>
 </html>''';

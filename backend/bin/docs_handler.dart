@@ -109,7 +109,7 @@ Future<Response> handleDocsIndex(Request request) async {
   </div>
 
   <footer>
-    <p>InfocusMind &bull; Universidad Politécnica Estatal del Carchi (UPEC) &bull; Dylan Rosero &bull; 2026</p>
+    <p>InfocusMind &bull; Universidad Politécnica Estatal del Carchi (UPEC) &bull; Autores: Dylan Cuaces, Patrick Riofrio, Benjamin Valencia, Javier Bolaños &bull; 2026</p>
   </footer>
 </body>
 </html>''';
@@ -197,6 +197,11 @@ Future<Response> handleUserManual(Request request) async {
     <main class="content">
       <h1>Manual de Usuario Oficial</h1>
       <div class="subtitle">Guía de usuario paso a paso para la versión 1.1.8 (Build 9) de InfocusMind.</div>
+
+      <div style="margin: 0 0 28px 0; padding: 14px 18px; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 8px; font-size: 13.5px; line-height: 1.5;">
+        <strong style="color: var(--cian);">Autores:</strong> Dylan Cuaces, Patrick Riofrio, Benjamin Valencia, Javier Bolaños<br>
+        <span style="color: var(--text-dim); font-size: 12.5px;">Universidad Politécnica Estatal del Carchi (UPEC) &bull; Noviembre 2026</span>
+      </div>
 
       <section id="intro">
         <h2>1. Introducción a InfocusMind</h2>
@@ -372,6 +377,11 @@ Future<Response> handleTechnicalManual(Request request) async {
     <main class="content">
       <h1>Manual Técnico y de Arquitectura</h1>
       <div class="subtitle">Documentación técnica formal del ecosistema móvil y backend de InfocusMind (v1.1.8 Build 9).</div>
+
+      <div style="margin: 0 0 28px 0; padding: 14px 18px; background: rgba(108, 92, 231, 0.12); border: 1px solid rgba(108, 92, 231, 0.35); border-radius: 8px; font-size: 13.5px; line-height: 1.5;">
+        <strong style="color: var(--cian);">Autores:</strong> Dylan Cuaces, Patrick Riofrio, Benjamin Valencia, Javier Bolaños<br>
+        <span style="color: var(--muted); font-size: 12.5px;">Universidad Politécnica Estatal del Carchi (UPEC) &bull; Noviembre 2026</span>
+      </div>
 
       <section id="arquitectura">
         <h2>1. Arquitectura General del Sistema</h2>

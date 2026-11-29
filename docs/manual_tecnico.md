@@ -4,7 +4,7 @@
 
 ---
 
-* **Autor:** Dylan Rosero & Equipo de Desarrollo InfocusMind
+* **Autores:** Dylan Cuaces, Patrick Riofrio, Benjamin Valencia, Javier Bolaños
 * **Institución:** Universidad Politécnica Estatal del Carchi (UPEC)
 * **Pila Tecnológica:** Flutter 3.x (Dart), Shelf HTTP Server, PostgreSQL, PayPal Live API, Resend API
 * **Fecha:** Noviembre 2026

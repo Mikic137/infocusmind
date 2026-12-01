@@ -486,7 +486,7 @@ Future<Response> handleLanding(Request request) async {
         <a href="/docs" class="nav-link" style="color:var(--cian);font-weight:700;">Documentación</a>
         <a href="/manual-usuario" class="nav-link">Manual Usuario</a>
         <a href="/manual-tecnico" class="nav-link">Manual Técnico</a>
-        <a href="$downloadHref" class="btn-nav">Descargar APK v1.1.8</a>
+        <a href="$downloadHref" class="btn-nav">Descargar APK v1.1.9</a>
       </nav>
     </div>
   </header>
@@ -494,7 +494,7 @@ Future<Response> handleLanding(Request request) async {
   <!-- Hero Section -->
   <main class="hero">
     <div class="badge-hero">
-      <span>⚡ NUEVA VERSIÓN</span> InfocusMind v1.1.8 Oficial ya disponible
+      <span>⚡ NUEVA VERSIÓN</span> InfocusMind v1.1.9 Oficial ya disponible
     </div>
     <h1 class="hero-title">
       Convierte tu estudio en un videojuego y <span class="gradient-text">derrota las distracciones</span>
@@ -504,9 +504,9 @@ Future<Response> handleLanding(Request request) async {
     </p>
 
     <div class="cta-group">
-      <a href="$downloadHref" class="btn-download" download="InfocusMind_v1.1.8.apk">
+      <a href="$downloadHref" class="btn-download" download="InfocusMind_v1.1.9.apk">
         <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>
-        Descargar APK v1.1.8 Directo
+        Descargar APK v1.1.9 Directo
       </a>
       <a href="#instalacion" class="btn-secondary">
         ¿Cómo instalar en Android?

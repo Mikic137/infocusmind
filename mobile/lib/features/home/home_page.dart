@@ -1520,7 +1520,7 @@ class _AvisoMonetizacionBanner extends StatelessWidget {
                     Row(
                       children: [
                         const Text(
-                          'Actualización v1.1.6: Bloqueo Web & Plus',
+                          'InfocusMind Plus & Optimización',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -1535,7 +1535,7 @@ class _AvisoMonetizacionBanner extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: const Text(
-                            'v1.1.6',
+                            'v1.1.9',
                             style: TextStyle(
                               color: Colores.menta,
                               fontSize: 9,
@@ -1546,7 +1546,7 @@ class _AvisoMonetizacionBanner extends StatelessWidget {
                       ],
                     ),
                     const Text(
-                      'Corrección de m.youtube.com & Botones de Pago',
+                      'Modo Enfoque, Misiones IA & Pagos Oficiales',
                       style: TextStyle(color: Colores.sol, fontSize: 11, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -1563,7 +1563,7 @@ class _AvisoMonetizacionBanner extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const Text(
-            '• Bloqueo Web Móvil: Protección integral contra m.youtube.com, youtu.be, m.tiktok.com y redes en el navegador.\n• Plan Free vs. Plus: 10 acciones de IA y 5 mapas gratuitos, o Plus ilimitado con pasarela de pago (Tarjeta, Google Pay, PayPal).\n• Recuperación con Bot de Seguridad en el login con verificación en tiempo real.',
+            '• Modo Launcher & Bloqueo de Apps: Oculta redes sociales y juegos mientras estudias.\n• Plan Free vs. Plus: 10 acciones de IA y 5 mapas gratuitos, o Plus ilimitado con pasarela de pago (Tarjeta, Google Pay, PayPal).\n• Recuperación con Bot de Seguridad en el login con verificación en tiempo real.',
             style: TextStyle(color: Colores.luna, fontSize: 11, height: 1.4),
           ),
           const SizedBox(height: 12),

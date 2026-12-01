@@ -5,8 +5,8 @@ import 'tema.dart';
 import 'usage_service.dart';
 
 class UpdateService {
-  static const int codigoVersionActual = 9; // v1.1.8
-  static const String nombreVersionActual = '1.1.8';
+  static const int codigoVersionActual = 10; // v1.1.9
+  static const String nombreVersionActual = '1.1.9';
 
   static bool _dialogoMostrado = false;
 
@@ -20,11 +20,11 @@ class UpdateService {
         final data = r.data as Map;
         final minCode = (data['min_required_version_code'] as num?)?.toInt() ?? 1;
         final latestCode = (data['latest_version_code'] as num?)?.toInt() ?? 1;
-        final latestVersion = data['latest_version']?.toString() ?? '1.1.6';
+        final latestVersion = data['latest_version']?.toString() ?? '1.1.9';
         final urlDescarga = data['download_url']?.toString() ??
-            'https://infocusmind-production.up.railway.app/download/InfocusMind_v1.1.6.apk';
+            'https://infocusmind-production.up.railway.app/descargar';
         final mensaje = data['message']?.toString() ??
-            'Nueva actualización de rendimiento, seguridad bancaria PayPal y optimización de misiones disponible.';
+            'Parche de actualización disponible.';
         final force = data['force_update'] == true || codigoVersionActual < minCode;
 
         if (codigoVersionActual < latestCode) {
@@ -47,14 +47,14 @@ class UpdateService {
   /// Muestra la pantalla gamer de descarga de parche estilo Dragon Ball Legends
   static Future<void> mostrarTarjetaActualizacion(
     BuildContext context, {
-    String version = '1.1.6',
+    String version = '1.1.9',
     String? mensaje,
     String? url,
     bool obligatoria = true,
   }) async {
-    final urlFinal = url ?? 'https://infocusmind-production.up.railway.app/download/InfocusMind_v1.1.6.apk';
+    final urlFinal = url ?? 'https://infocusmind-production.up.railway.app/descargar';
     final mensajeFinal = mensaje ??
-        'Se requiere descargar un paquete de datos para optimizar la seguridad bancaria PayPal, límites de IA y mapas de enfoque.';
+        'Parche de actualización disponible.';
 
     await showDialog(
       context: context,

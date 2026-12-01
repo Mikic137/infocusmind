@@ -58,14 +58,14 @@ class _TutorialGuidePageState extends State<TutorialGuidePage> {
     },
     {
       'paso': 4,
-      'etiqueta': 'Webs',
-      'titulo': '4. Bloqueador de Sitios Web y Juegos',
-      'subtitulo': 'Cero tentaciones en Chrome o navegadores',
-      'icono': Icons.public_off_rounded,
+      'etiqueta': 'Pomodoro',
+      'titulo': '4. Temporizador Pomodoro y Enfoque',
+      'subtitulo': 'Sesiones cronometradas de máxima concentración',
+      'icono': Icons.timer_rounded,
       'color': Colores.coral,
       'descripcion':
-          'InfocusMind vigila que nadie abra sitios de juegos web (como YouTube, Poki o Roblox) mientras estudias, evitando que te distraigas por internet.',
-      'tip': '🚫 Consejo: Puedes añadir tus propios dominios en la pestaña «Bloqueo».',
+          'Inicia bloques de estudio enfocado de 25 minutos con descansos estratégicos. InfocusMind registra tu tiempo efectivo y bloquea las apps distractoras que elijas.',
+      'tip': '🚫 Consejo: Personaliza tus apps permitidas y bloqueadas en la pestaña «Bloqueo».',
     },
     {
       'paso': 5,

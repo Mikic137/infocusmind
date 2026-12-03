@@ -511,10 +511,21 @@ void main() async {
   // Politica de privacidad
   router.get('/privacy', (Request req) => handlePrivacy(req));
 
-  // Documentación Oficial y Manuales
-  router.get('/docs', (Request req) => handleDocsIndex(req));
-  router.get('/manual-usuario', (Request req) => handleUserManual(req));
-  router.get('/manual-tecnico', (Request req) => handleTechnicalManual(req));
+  // Documentación Oficial y Manuales (Privado: oculto al público)
+  Response _soloPrivado(Request req, Response Function(Request) handler) {
+    final clave = (env['DOCS_KEY'] ?? env['ADMIN_KEY'] ?? '').trim();
+    final provista =
+        (req.url.queryParameters['key'] ?? req.headers['x-admin-key'] ?? '')
+            .trim();
+    if (clave.isNotEmpty && provista == clave) {
+      return handler(req);
+    }
+    return Response.notFound('Recurso no disponible');
+  }
+
+  router.get('/docs', (Request req) => _soloPrivado(req, handleDocsIndex));
+  router.get('/manual-usuario', (Request req) => _soloPrivado(req, handleUserManual));
+  router.get('/manual-tecnico', (Request req) => _soloPrivado(req, handleTechnicalManual));
 
   // Descarga directa del APK de la aplicacion
   Response _redirigirDescargaApk() {

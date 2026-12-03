@@ -483,9 +483,6 @@ Future<Response> handleLanding(Request request) async {
       <nav class="nav-links">
         <a href="#caracteristicas" class="nav-link">Características</a>
         <a href="#launcher" class="nav-link">Modo Launcher</a>
-        <a href="/docs" class="nav-link" style="color:var(--cian);font-weight:700;">Documentación</a>
-        <a href="/manual-usuario" class="nav-link">Manual Usuario</a>
-        <a href="/manual-tecnico" class="nav-link">Manual Técnico</a>
         <a href="$downloadHref" class="btn-nav">Descargar APK v1.1.10</a>
       </nav>
     </div>
@@ -678,9 +675,6 @@ Future<Response> handleLanding(Request request) async {
     <div class="footer-links">
       <a href="#">Inicio</a>
       <a href="#caracteristicas">Características</a>
-      <a href="/docs" style="color:var(--cian);">Documentación</a>
-      <a href="/manual-usuario">Manual de Usuario</a>
-      <a href="/manual-tecnico">Manual Técnico</a>
       <a href="/privacy">Privacidad</a>
       <a href="https://github.com/Mikic137/infocusmind" target="_blank" rel="noopener">GitHub</a>
     </div>

@@ -512,13 +512,14 @@ void main() async {
   router.get('/privacy', (Request req) => handlePrivacy(req));
 
   // Documentación Oficial y Manuales (Privado: oculto al público)
-  Response _soloPrivado(Request req, Response Function(Request) handler) {
+  Future<Response> _soloPrivado(
+      Request req, Future<Response> Function(Request) handler) async {
     final clave = (env['DOCS_KEY'] ?? env['ADMIN_KEY'] ?? '').trim();
     final provista =
         (req.url.queryParameters['key'] ?? req.headers['x-admin-key'] ?? '')
             .trim();
     if (clave.isNotEmpty && provista == clave) {
-      return handler(req);
+      return await handler(req);
     }
     return Response.notFound('Recurso no disponible');
   }

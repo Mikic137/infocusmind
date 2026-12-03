@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../core/parental_service.dart';
 import '../../core/tema.dart';
 import '../../core/usage_service.dart';
 import '../launcher/launcher_screen.dart';
+import '../parental/parental_control_page.dart';
 
 class DistractionSettingsPage extends StatefulWidget {
   final bool embedded;
@@ -18,6 +20,7 @@ class _DistractionSettingsPageState extends State<DistractionSettingsPage> {
   List<AppInfo> apps = [];
   Set<String> distractoras = {};
   Set<String> utiles = {};
+  Set<String> bloqueadasParentales = {};
   List<String> dominios = [];
   int modoLista = 0; // 0 = Apps Útiles para Launcher, 1 = Apps Distractoras, 2 = Dominios/Webs
   final busquedaCtrl = TextEditingController();
@@ -39,9 +42,12 @@ class _DistractionSettingsPageState extends State<DistractionSettingsPage> {
 
   Future<void> cargar() async {
     setState(() => cargando = true);
+    await ParentalService.sincronizarRestricciones();
+    ParentalService.sincronizarMisAppsInstaladas();
     final permiso = await UsageService.tienePermiso();
     final seleccionadas = await UsageService.obtenerAppsDistractoras();
     final seleccionadasUtiles = await UsageService.obtenerAppsUtiles();
+    final parentales = await UsageService.obtenerAppsBloqueadasParentales();
     final doms = await UsageService.obtenerDominiosBloqueados();
     final isDefault = await UsageService.esLauncherPredeterminado();
     List<AppInfo> listaApps = [];
@@ -56,6 +62,7 @@ class _DistractionSettingsPageState extends State<DistractionSettingsPage> {
       esLauncherDefault = isDefault;
       distractoras = seleccionadas.toSet();
       utiles = seleccionadasUtiles.toSet();
+      bloqueadasParentales = parentales.toSet();
       dominios = doms;
       apps = listaApps;
       cargando = false;
@@ -98,6 +105,59 @@ class _DistractionSettingsPageState extends State<DistractionSettingsPage> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(16, 12, 16, widget.embedded ? 100 : 20),
               children: [
+                // Tarjeta de Control Parental
+                TarjetaJuego(
+                  borde: Colores.cian,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.family_restroom_rounded, color: Colores.cian, size: 26),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'CONTROL PARENTAL',
+                              style: TextStyle(
+                                color: Colores.cian,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Conecta las cuentas de tus hijos para bloquearles apps.',
+                              style: TextStyle(color: Colores.tenue, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colores.cian,
+                          foregroundColor: Colores.noche,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        onPressed: () {
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ParentalControlPage(),
+                                ),
+                              )
+                              .then((_) => cargar());
+                        },
+                        child: const Text(
+                          'Abrir',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
                 // Tarjeta de Permiso y Privacidad
                 TarjetaJuego(
                   borde: tienePermiso ? Colores.menta : Colores.sol,
@@ -426,12 +486,15 @@ class _DistractionSettingsPageState extends State<DistractionSettingsPage> {
                     Builder(
                       builder: (context) {
                         final gestor = GestorTema.instancia;
+                        final esParental = bloqueadasParentales.contains(app.package);
                         final activo = modoLista == 0
-                            ? utiles.contains(app.package)
-                            : distractoras.contains(app.package);
-                        final acento = modoLista == 0
-                            ? gestor.colorAcento
-                            : (gestor.esMonocromo ? Colors.white : Colores.coral);
+                            ? (utiles.contains(app.package) && !esParental)
+                            : (distractoras.contains(app.package) || esParental);
+                        final acento = esParental
+                            ? Colores.sol
+                            : (modoLista == 0
+                                ? gestor.colorAcento
+                                : (gestor.esMonocromo ? Colors.white : Colores.coral));
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 6),
@@ -459,19 +522,26 @@ class _DistractionSettingsPageState extends State<DistractionSettingsPage> {
                                 ),
                               ),
                               subtitle: Text(
-                                app.package,
-                                style: fuenteSubtitulo(color: Colores.tenue, fontSize: 10),
+                                esParental
+                                    ? '${app.package} • Bloqueada por Control Parental 🔒'
+                                    : app.package,
+                                style: fuenteSubtitulo(
+                                  color: esParental ? Colores.sol : Colores.tenue,
+                                  fontSize: 10,
+                                ),
                               ),
                               activeColor: acento,
                               checkColor: gestor.esMonocromo ? Colors.black : (gestor.esMaduro ? const Color(0xFF0F172A) : Colores.noche),
                               value: activo,
-                              onChanged: (_) {
-                                if (modoLista == 0) {
-                                  alternarAppUtil(app.package);
-                                } else {
-                                  alternarAppDistractora(app.package);
-                                }
-                              },
+                              onChanged: esParental
+                                  ? null
+                                  : (_) {
+                                      if (modoLista == 0) {
+                                        alternarAppUtil(app.package);
+                                      } else {
+                                        alternarAppDistractora(app.package);
+                                      }
+                                    },
                             ),
                           ),
                         );

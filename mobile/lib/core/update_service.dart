@@ -5,8 +5,8 @@ import 'tema.dart';
 import 'usage_service.dart';
 
 class UpdateService {
-  static const int codigoVersionActual = 10; // v1.1.9
-  static const String nombreVersionActual = '1.1.9';
+  static const int codigoVersionActual = 11; // v1.1.10
+  static const String nombreVersionActual = '1.1.10';
 
   static bool _dialogoMostrado = false;
 

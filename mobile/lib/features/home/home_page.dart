@@ -8,11 +8,13 @@ import '../../core/tema.dart';
 import '../../core/usage_service.dart';
 import '../../core/update_service.dart';
 import '../../core/data_sync_service.dart';
+import '../../core/parental_service.dart';
 import '../assistant/assistant_view.dart';
 import '../auth/auth_page.dart';
 import '../distractions/distraction_settings_page.dart';
 import '../focus/focus_page.dart';
 import '../launcher/launcher_screen.dart';
+import '../parental/parental_control_page.dart';
 import '../roadmap/roadmap_view.dart';
 import '../progress/progress_view.dart';
 import '../tutorial/tutorial_guide_page.dart';
@@ -106,6 +108,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> cargar() async {
     try {
+      ParentalService.sincronizarRestricciones();
+      ParentalService.sincronizarMisAppsInstaladas();
       final r = await dio.get('/tasks');
       final lista = <Tarea>[];
       for (final t in r.data['tasks'] as List) {
@@ -862,6 +866,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onSelected: (val) {
               if (val == 'launcher') {
                 setState(() => enModoLauncher = true);
+              } else if (val == 'parental') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ParentalControlPage()),
+                );
               } else if (val == 'sync_data') {
                 DataSyncService.comprobarManualmente(context);
               } else if (val == 'check_update') {
@@ -878,6 +886,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     Icon(Icons.home_rounded, color: Colores.cian, size: 20),
                     SizedBox(width: 10),
                     Text('Modo Launcher', style: TextStyle(color: Colors.white, fontSize: 13)),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'parental',
+                child: Row(
+                  children: [
+                    Icon(Icons.family_restroom_rounded, color: Colores.lila, size: 20),
+                    SizedBox(width: 10),
+                    Text('Control Parental', style: TextStyle(color: Colors.white, fontSize: 13)),
                   ],
                 ),
               ),

@@ -36,6 +36,7 @@ class UsageService {
   static const _almacen = FlutterSecureStorage();
   static const _claveDistractoras = 'apps_distractoras';
   static const _claveUtiles = 'apps_utiles';
+  static const _claveBloqueadasParentales = 'apps_bloqueadas_parentales';
   static const _claveHistorialDistracciones = 'historial_distracciones';
   static const _claveDominiosBloqueados = 'dominios_bloqueados';
 
@@ -285,9 +286,9 @@ class UsageService {
     }
   }
 
-  /// Carga los identificadores de paquetes marcados como distracciones por el usuario.
-  static Future<List<String>> obtenerAppsDistractoras() async {
-    final raw = await _almacen.read(key: _claveDistractoras);
+  /// Carga los paquetes bloqueados remotamente por Control Parental.
+  static Future<List<String>> obtenerAppsBloqueadasParentales() async {
+    final raw = await _almacen.read(key: _claveBloqueadasParentales);
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List;
@@ -295,6 +296,25 @@ class UsageService {
     } catch (_) {
       return [];
     }
+  }
+
+  /// Guarda los paquetes bloqueados remotamente por Control Parental.
+  static Future<void> guardarAppsBloqueadasParentales(List<String> paquetes) async {
+    await _almacen.write(key: _claveBloqueadasParentales, value: jsonEncode(paquetes));
+  }
+
+  /// Carga los identificadores de paquetes marcados como distracciones por el usuario o por Control Parental.
+  static Future<List<String>> obtenerAppsDistractoras() async {
+    final parentales = await obtenerAppsBloqueadasParentales();
+    final raw = await _almacen.read(key: _claveDistractoras);
+    List<String> locales = [];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final list = jsonDecode(raw) as List;
+        locales = list.map((e) => e.toString()).toList();
+      } catch (_) {}
+    }
+    return {...locales, ...parentales}.toList();
   }
 
   /// Guarda la lista de paquetes marcados como distracciones.
@@ -320,16 +340,22 @@ class UsageService {
   }
 
   /// Devuelve las aplicaciones que se mostrarán en el Launcher durante el Modo Focus:
-  /// - Si el usuario seleccionó "Apps útiles", muestra esas apps.
+  /// - Siempre excluye las apps bloqueadas por Control Parental.
+  /// - Si el usuario seleccionó "Apps útiles", muestra esas apps (excepto las bloqueadas por padres).
   /// - Si no seleccionó útiles, muestra todas las apps instaladas MENOS las distractoras.
   static Future<List<AppInfo>> obtenerAppsPermitidasParaLauncher() async {
     final todas = await obtenerAppsInstaladas();
+    final parentales = (await obtenerAppsBloqueadasParentales()).toSet();
     final utiles = (await obtenerAppsUtiles()).toSet();
     if (utiles.isNotEmpty) {
-      return todas.where((a) => utiles.contains(a.package)).toList();
+      return todas
+          .where((a) => utiles.contains(a.package) && !parentales.contains(a.package))
+          .toList();
     }
     final distractoras = (await obtenerAppsDistractoras()).toSet();
-    return todas.where((a) => !distractoras.contains(a.package)).toList();
+    return todas
+        .where((a) => !distractoras.contains(a.package) && !parentales.contains(a.package))
+        .toList();
   }
 
   /// Registra localmente las aplicaciones que se usaron como distracción durante una sesión.

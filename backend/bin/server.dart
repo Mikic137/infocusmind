@@ -152,6 +152,34 @@ Future<void> crearTablas() async {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       ''');
+      await conn.execute('''
+        CREATE TABLE IF NOT EXISTS parental_links (
+          id SERIAL PRIMARY KEY,
+          parent_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          child_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          child_alias TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          UNIQUE(parent_user_id, child_user_id)
+        )
+      ''');
+      await conn.execute('''
+        CREATE TABLE IF NOT EXISTS parental_blocked_apps (
+          id SERIAL PRIMARY KEY,
+          parent_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          child_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          package_name TEXT NOT NULL,
+          app_name TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          UNIQUE(child_user_id, package_name)
+        )
+      ''');
+      await conn.execute('''
+        CREATE TABLE IF NOT EXISTS user_installed_apps (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          apps_json TEXT NOT NULL DEFAULT '[]',
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      ''');
       await conn.close();
       print('Tablas de PostgreSQL listas y verificadas.');
       return;
@@ -494,8 +522,23 @@ void main() async {
     if (apkUrl != null && apkUrl.trim().isNotEmpty) {
       return Response.found(Uri.parse(apkUrl.trim()));
     }
-    return Response.found(Uri.parse('https://github.com/Mikic137/infocusmind/releases/download/v1.1.9/InfocusMind_v1.1.9.apk'));
+    return Response.found(Uri.parse('https://github.com/Mikic137/infocusmind/releases/download/v1.1.10/InfocusMind_v1.1.10.apk'));
   }
+
+  router.get('/download/InfocusMind_v1.1.10.apk', (Request request) async {
+    final localFile = File('public/InfocusMind_v1.1.10.apk');
+    if (await localFile.exists()) {
+      return Response.ok(
+        localFile.openRead(),
+        headers: {
+          'content-type': 'application/vnd.android.package-archive',
+          'content-disposition': 'attachment; filename="InfocusMind_v1.1.10.apk"',
+          'content-length': (await localFile.length()).toString(),
+        },
+      );
+    }
+    return _redirigirDescargaApk();
+  });
 
   router.get('/download/InfocusMind_v1.1.9.apk', (Request request) async {
     final localFile = File('public/InfocusMind_v1.1.9.apk');
@@ -627,12 +670,12 @@ void main() async {
   // Endpoint de comprobacion y forzado de actualizacion
   router.get('/app/version', (Request request) async {
     return json(200, {
-      'latest_version': '1.1.9',
-      'latest_version_code': 10,
-      'min_required_version_code': 10,
+      'latest_version': '1.1.10',
+      'latest_version_code': 11,
+      'min_required_version_code': 11,
       'force_update': true,
-      'title': 'InfocusMind v1.1.9',
-      'message': 'Parche de actualización disponible.',
+      'title': 'InfocusMind v1.1.10',
+      'message': 'Control Parental añadido: conecta las cuentas de tus hijos para bloquear aplicaciones de forma remota.',
       'download_url':
           'https://infocusmind-production.up.railway.app/descargar',
     });
@@ -2076,6 +2119,299 @@ void main() async {
     }
   });
 
+  // ==================== CONTROL PARENTAL ====================
+
+  // Lista las cuentas de hijos conectadas al padre autenticado, sus apps instaladas y sus apps bloqueadas
+  router.get('/parental/children', (Request request) async {
+    final parentId = usuarioDe(request);
+    if (parentId == null) return json(401, {'error': 'Sesión no válida'});
+
+    try {
+      final conn = await abrirConexion();
+      try {
+        final links = await conn.execute(
+          Sql.named(
+            'SELECT pl.child_user_id, u.email, pl.child_alias, pl.created_at, '
+            'coalesce(uia.apps_json, \'[]\') '
+            'FROM parental_links pl '
+            'JOIN users u ON u.id = pl.child_user_id '
+            'LEFT JOIN user_installed_apps uia ON uia.user_id = pl.child_user_id '
+            'WHERE pl.parent_user_id = @p '
+            'ORDER BY pl.created_at ASC',
+          ),
+          parameters: {'p': parentId},
+        );
+
+        final children = <Map<String, dynamic>>[];
+        for (final row in links) {
+          final childId = row[0] as int;
+          final childEmail = row[1] as String;
+          final alias = (row[2] as String?) ?? '';
+          final installedRaw = (row[4] as String?) ?? '[]';
+          List<dynamic> installedApps = [];
+          try {
+            installedApps = jsonDecode(installedRaw) as List<dynamic>;
+          } catch (_) {}
+
+          final blockedRows = await conn.execute(
+            Sql.named(
+              'SELECT package_name, app_name FROM parental_blocked_apps '
+              'WHERE child_user_id = @c ORDER BY app_name ASC, package_name ASC',
+            ),
+            parameters: {'c': childId},
+          );
+
+          children.add({
+            'child_id': childId,
+            'email': childEmail,
+            'alias': alias.isNotEmpty ? alias : childEmail.split('@').first,
+            'installed_apps': installedApps,
+            'blocked_apps': [
+              for (final b in blockedRows)
+                {
+                  'package_name': b[0] as String,
+                  'app_name': (b[1] as String?) ?? (b[0] as String),
+                }
+            ],
+          });
+        }
+
+        return json(200, {'children': children});
+      } finally {
+        await conn.close();
+      }
+    } catch (e) {
+      print('Error en GET /parental/children: $e');
+      return json(500, {'error': 'Error al obtener cuentas vinculadas: $e'});
+    }
+  });
+
+  // Vincula la cuenta InfocusMind de un hijo por su correo electrónico
+  router.post('/parental/children/link', (Request request) async {
+    final parentId = usuarioDe(request);
+    if (parentId == null) return json(401, {'error': 'Sesión no válida'});
+
+    try {
+      final body = jsonDecode(await request.readAsString()) as Map<String, dynamic>;
+      final email = (body['email'] ?? '').toString().trim().toLowerCase();
+      final alias = (body['alias'] ?? '').toString().trim();
+
+      if (email.isEmpty || !email.contains('@')) {
+        return json(400, {'error': 'Ingresa un correo válido de InfocusMind.'});
+      }
+
+      final conn = await abrirConexion();
+      try {
+        final found = await conn.execute(
+          Sql.named('SELECT id, email FROM users WHERE lower(email) = @e LIMIT 1'),
+          parameters: {'e': email},
+        );
+        if (found.isEmpty) {
+          return json(404, {
+            'error': 'No existe ninguna cuenta InfocusMind registrada con el correo $email.',
+          });
+        }
+
+        final childId = found.first[0] as int;
+        if (childId == parentId) {
+          return json(400, {
+            'error': 'No puedes vincular tu propia cuenta como hijo.',
+          });
+        }
+
+        await conn.execute(
+          Sql.named(
+            'INSERT INTO parental_links (parent_user_id, child_user_id, child_alias) '
+            'VALUES (@p, @c, @a) '
+            'ON CONFLICT (parent_user_id, child_user_id) DO UPDATE SET child_alias = EXCLUDED.child_alias',
+          ),
+          parameters: {'p': parentId, 'c': childId, 'a': alias},
+        );
+
+        return json(200, {
+          'ok': true,
+          'child_id': childId,
+          'email': found.first[1] as String,
+          'alias': alias.isNotEmpty ? alias : email.split('@').first,
+        });
+      } finally {
+        await conn.close();
+      }
+    } catch (e) {
+      print('Error en POST /parental/children/link: $e');
+      return json(500, {'error': 'Error al vincular cuenta: $e'});
+    }
+  });
+
+  // Desvincula una cuenta de hijo
+  router.delete('/parental/children/<childId>', (Request request, String childId) async {
+    final parentId = usuarioDe(request);
+    if (parentId == null) return json(401, {'error': 'Sesión no válida'});
+    final cid = int.tryParse(childId);
+    if (cid == null) return json(400, {'error': 'ID de hijo inválido'});
+
+    try {
+      final conn = await abrirConexion();
+      try {
+        await conn.execute(
+          Sql.named(
+            'DELETE FROM parental_blocked_apps WHERE parent_user_id = @p AND child_user_id = @c',
+          ),
+          parameters: {'p': parentId, 'c': cid},
+        );
+        await conn.execute(
+          Sql.named(
+            'DELETE FROM parental_links WHERE parent_user_id = @p AND child_user_id = @c',
+          ),
+          parameters: {'p': parentId, 'c': cid},
+        );
+        return json(200, {'ok': true});
+      } finally {
+        await conn.close();
+      }
+    } catch (e) {
+      print('Error en DELETE /parental/children: $e');
+      return json(500, {'error': 'Error al desvincular cuenta: $e'});
+    }
+  });
+
+  // Actualiza la lista de aplicaciones bloqueadas para un hijo vinculado
+  router.put('/parental/children/<childId>/blocked-apps', (Request request, String childId) async {
+    final parentId = usuarioDe(request);
+    if (parentId == null) return json(401, {'error': 'Sesión no válida'});
+    final cid = int.tryParse(childId);
+    if (cid == null) return json(400, {'error': 'ID de hijo inválido'});
+
+    try {
+      final body = jsonDecode(await request.readAsString()) as Map<String, dynamic>;
+      final apps = (body['apps'] as List?) ?? [];
+
+      final conn = await abrirConexion();
+      try {
+        final link = await conn.execute(
+          Sql.named(
+            'SELECT 1 FROM parental_links WHERE parent_user_id = @p AND child_user_id = @c LIMIT 1',
+          ),
+          parameters: {'p': parentId, 'c': cid},
+        );
+        if (link.isEmpty) {
+          return json(403, {'error': 'Esta cuenta no está vinculada a tu control parental.'});
+        }
+
+        await conn.execute(
+          Sql.named(
+            'DELETE FROM parental_blocked_apps WHERE parent_user_id = @p AND child_user_id = @c',
+          ),
+          parameters: {'p': parentId, 'c': cid},
+        );
+
+        for (final item in apps) {
+          if (item is! Map) continue;
+          final pkg = (item['package_name'] ?? '').toString().trim();
+          final name = (item['app_name'] ?? pkg).toString().trim();
+          if (pkg.isEmpty) continue;
+          await conn.execute(
+            Sql.named(
+              'INSERT INTO parental_blocked_apps (parent_user_id, child_user_id, package_name, app_name) '
+              'VALUES (@p, @c, @pkg, @name) '
+              'ON CONFLICT (child_user_id, package_name) DO UPDATE SET app_name = EXCLUDED.app_name',
+            ),
+            parameters: {'p': parentId, 'c': cid, 'pkg': pkg, 'name': name},
+          );
+        }
+
+        return json(200, {'ok': true, 'count': apps.length});
+      } finally {
+        await conn.close();
+      }
+    } catch (e) {
+      print('Error en PUT /parental/children/blocked-apps: $e');
+      return json(500, {'error': 'Error al guardar bloqueos: $e'});
+    }
+  });
+
+  // Sincroniza la lista de apps instaladas del dispositivo actual hacia el servidor
+  router.post('/parental/my-apps', (Request request) async {
+    final userId = usuarioDe(request);
+    if (userId == null) return json(401, {'error': 'Sesión no válida'});
+
+    try {
+      final body = jsonDecode(await request.readAsString()) as Map<String, dynamic>;
+      final apps = (body['apps'] as List?) ?? [];
+      final sanitized = <Map<String, String>>[];
+      for (final item in apps) {
+        if (item is! Map) continue;
+        final pkg = (item['package'] ?? item['package_name'] ?? '').toString().trim();
+        final name = (item['name'] ?? item['app_name'] ?? pkg).toString().trim();
+        if (pkg.isNotEmpty) {
+          sanitized.add({'package': pkg, 'name': name});
+        }
+      }
+
+      final conn = await abrirConexion();
+      try {
+        await conn.execute(
+          Sql.named(
+            'INSERT INTO user_installed_apps (user_id, apps_json, updated_at) '
+            'VALUES (@u, @j, now()) '
+            'ON CONFLICT (user_id) DO UPDATE SET apps_json = EXCLUDED.apps_json, updated_at = now()',
+          ),
+          parameters: {'u': userId, 'j': jsonEncode(sanitized)},
+        );
+        return json(200, {'ok': true, 'count': sanitized.length});
+      } finally {
+        await conn.close();
+      }
+    } catch (e) {
+      print('Error en POST /parental/my-apps: $e');
+      return json(500, {'error': 'Error al sincronizar apps instaladas: $e'});
+    }
+  });
+
+  // Devuelve las restricciones parentales activas para la cuenta actual (dispositivo del hijo)
+  router.get('/parental/my-restrictions', (Request request) async {
+    final userId = usuarioDe(request);
+    if (userId == null) return json(401, {'error': 'Sesión no válida'});
+
+    try {
+      final conn = await abrirConexion();
+      try {
+        final parents = await conn.execute(
+          Sql.named(
+            'SELECT u.email FROM parental_links pl '
+            'JOIN users u ON u.id = pl.parent_user_id '
+            'WHERE pl.child_user_id = @c',
+          ),
+          parameters: {'c': userId},
+        );
+        final blocked = await conn.execute(
+          Sql.named(
+            'SELECT package_name, app_name FROM parental_blocked_apps '
+            'WHERE child_user_id = @c ORDER BY app_name ASC',
+          ),
+          parameters: {'c': userId},
+        );
+
+        return json(200, {
+          'is_supervised': parents.isNotEmpty,
+          'parents': [for (final p in parents) p[0] as String],
+          'blocked_apps': [
+            for (final b in blocked)
+              {
+                'package_name': b[0] as String,
+                'app_name': (b[1] as String?) ?? (b[0] as String),
+              }
+          ],
+        });
+      } finally {
+        await conn.close();
+      }
+    } catch (e) {
+      print('Error en GET /parental/my-restrictions: $e');
+      return json(500, {'error': 'Error al consultar restricciones: $e'});
+    }
+  });
+
     final port = int.tryParse(env['PORT'] ?? '') ?? 8080;
   Handler handlerConVersion = (Request req) async {
     final p = req.url.path;
@@ -2096,10 +2432,10 @@ void main() async {
 
     if (!esPublico) {
       final vCode = int.tryParse(req.headers['x-app-version-code'] ?? '');
-      // Si la petición viene de una app móvil sin la versión v1.1.9 oficial (código 10)
-      if (vCode == null || vCode < 10) {
+      // Si la petición viene de una app móvil sin la versión v1.1.10 oficial (código 11)
+      if (vCode == null || vCode < 11) {
         return json(426, {
-          'error': 'Parche v1.1.9 requerido.',
+          'error': 'Actualización v1.1.10 requerida.',
           'upgrade_required': true,
           'download_url':
               'https://infocusmind-production.up.railway.app/descargar',

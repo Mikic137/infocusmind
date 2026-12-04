@@ -2427,6 +2427,47 @@ void main() async {
     final port = int.tryParse(env['PORT'] ?? '') ?? 8080;
   Handler handlerConVersion = (Request req) async {
     final p = req.url.path;
+
+    // Modo mantenimiento global para todas las versiones (web y app móvil)
+    // Para reactivar el servicio en el futuro: configura MAINTENANCE_MODE=false en Railway.
+    final enMantenimiento =
+        (env['MAINTENANCE_MODE'] ?? 'true').trim().toLowerCase() == 'true';
+    if (enMantenimiento && p != 'health') {
+      final aceptaHtml =
+          (req.headers['accept'] ?? '').contains('text/html') || p.isEmpty;
+      if (aceptaHtml && !p.startsWith('app/') && !p.startsWith('auth/')) {
+        return Response(
+          503,
+          headers: {'content-type': 'text/html; charset=utf-8'},
+          body: '''<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InfocusMind — En Mantenimiento</title>
+  <style>
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#0F172A; color:#F8FAFC; display:flex; align-items:center; justify-content:center; min-height:100vh; text-align:center; padding:24px; }
+    .card { max-width:480px; background:#1E293B; border:1px solid #38BDF8; border-radius:16px; padding:32px; box-shadow:0 20px 40px rgba(0,0,0,0.4); }
+    h1 { color:#38BDF8; margin:0 0 12px; font-size:24px; }
+    p { color:#CBD5E1; line-height:1.5; margin:0; font-size:15px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>InfocusMind en Mantenimiento</h1>
+    <p>El sistema se encuentra temporalmente en mantenimiento para todas las versiones. Volveremos pronto.</p>
+  </div>
+</body>
+</html>''',
+        );
+      }
+      return json(503, {
+        'error':
+            'InfocusMind se encuentra en mantenimiento temporal para todas las versiones. Volveremos pronto.',
+        'maintenance': true,
+      });
+    }
+
     final esPublico = p.isEmpty ||
         p == 'health' ||
         p.startsWith('admin') ||
